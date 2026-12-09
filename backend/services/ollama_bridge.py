@@ -90,3 +90,31 @@ async def stream_chat(
                         raise RuntimeError("generation hit num_predict")
                     return
             raise RuntimeError("chat stream ended without done=true")
+
+
+async def generate_once(
+    prompt: str,
+    model: str | None = None,
+    system: str | None = None,
+) -> dict[str, Any]:
+    """Collect one full answer from the Ollama stream."""
+    settings = get_settings()
+    chosen_model = (model or "").strip() or settings.ollama_default_model
+    messages: list[dict[str, str]] = []
+    if system and system.strip():
+        messages.append({"role": "system", "content": system.strip()})
+    messages.append({"role": "user", "content": prompt})
+
+    thinking_parts: list[str] = []
+    content_parts: list[str] = []
+    async for field, delta in stream_chat(messages, model=chosen_model):
+        if field == "thinking":
+            thinking_parts.append(delta)
+        elif field == "content":
+            content_parts.append(delta)
+
+    return {
+        "model": chosen_model,
+        "content": "".join(content_parts),
+        "thinking": "".join(thinking_parts),
+    }
