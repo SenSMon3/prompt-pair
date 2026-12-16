@@ -43,3 +43,15 @@ def load_cases(path: Path) -> dict:
             raise ValueError(f"样例 {i} 为空、重复或标签未定义")
         seen.add(row["text"].strip())
     return data
+
+
+def score(rows: list[dict]) -> dict:
+    correct = {p: 0 for p in ("a", "b")}
+    improved = regressed = 0
+    for row in rows:
+        a, b = (row[p].strip() == row["want"] for p in ("a", "b"))
+        correct["a"] += a
+        correct["b"] += b
+        improved += b and not a
+        regressed += a and not b
+    return {**correct, "n": len(rows), "improved": improved, "regressed": regressed}
