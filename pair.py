@@ -1,0 +1,45 @@
+"""Run two system prompts on the same labeled examples with local Ollama."""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+from datetime import datetime, timezone
+import json
+from pathlib import Path
+import sys
+
+import httpx
+
+from backend.services.ollama_bridge import OPTIONS, generate_once, list_models
+
+
+def load_cases(path: Path) -> dict:
+    data = json.loads(path.read_text(encoding="utf-8-sig"))
+    if not isinstance(data, dict):
+        raise ValueError("需要 JSON 对象")
+    for k in ("title", "a", "b"):
+        if not isinstance(data.get(k), str) or not data[k].strip():
+            raise ValueError(f"请提供 {k}")
+    labels = data.get("labels")
+    if (
+        not isinstance(labels, list)
+        or not labels
+        or not all(isinstance(s, str) and s.strip() == s and s for s in labels)
+        or len(set(labels)) != len(labels)
+    ):
+        raise ValueError("labels 应包含互不重复的非空字符串")
+    if not isinstance(data.get("cases"), list) or not data["cases"]:
+        raise ValueError("需要至少一个测试样例")
+    seen = set()
+    for i, row in enumerate(data["cases"], 1):
+        if (
+            not isinstance(row, dict)
+            or not isinstance(row.get("text"), str)
+            or not row["text"].strip()
+            or row["text"].strip() in seen
+            or row.get("want") not in labels
+        ):
+            raise ValueError(f"样例 {i} 为空、重复或标签未定义")
+        seen.add(row["text"].strip())
+    return data
