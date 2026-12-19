@@ -76,3 +76,43 @@ async def evaluate(data: dict, model: str, generate=generate_once) -> dict:
         "scores": score(rows),
         "rows": rows,
     }
+
+
+async def run(path: Path, model: str) -> dict:
+    data = load_cases(path)
+    if model.lower().endswith(("-cloud", ":cloud")):
+        raise ValueError("请指定已下载的本地模型")
+    catalog = await list_models()
+    if not catalog["online"]:
+        raise RuntimeError("本机 Ollama 未响应，请先运行 ollama serve")
+    info = next((m for m in catalog["models"] if m.get("name") == model), None)
+    if not info or info.get("remote_host") or info.get("remote_model"):
+        raise ValueError("请使用 ollama list 中已下载的完整本地模型名，含标签")
+    result = await evaluate(data, model)
+    result["digest"] = info.get("digest", "")
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("cases", type=Path)
+    parser.add_argument("--model", default="qwen2.5:0.5b")
+    parser.add_argument("--out", type=Path, default=Path("runs/latest.json"))
+    args = parser.parse_args()
+    try:
+        if args.out.resolve() == args.cases.resolve():
+            raise ValueError("结果路径不能覆盖输入")
+        result = asyncio.run(run(args.cases, args.model))
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(
+            json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        )
+    except (ValueError, RuntimeError, OSError, httpx.HTTPError) as exc:
+        parser.exit(1, f"prompt-pair: {exc}\n")
+    print(
+        "A {a}/{n}   B {b}/{n}   +{improved}  -{regressed}".format(**result["scores"])
+    )
+
+
+if __name__ == "__main__":
+    main()
