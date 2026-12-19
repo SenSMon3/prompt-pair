@@ -55,3 +55,24 @@ def score(rows: list[dict]) -> dict:
         improved += b and not a
         regressed += a and not b
     return {**correct, "n": len(rows), "improved": improved, "regressed": regressed}
+
+
+async def evaluate(data: dict, model: str, generate=generate_once) -> dict:
+    rows = []
+    for i, case in enumerate(data["cases"], 1):
+        row = {"text": case["text"], "want": case["want"]}
+        for label in ("a", "b"):
+            reply = await generate(row["text"], model=model, system=data[label])
+            row[label] = reply["content"]
+        rows.append(row)
+        print(f"[{i}/{len(data['cases'])}] OK", file=sys.stderr, flush=True)
+    return {
+        "title": data["title"],
+        "model": model,
+        "options": OPTIONS.copy(),
+        "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "prompts": {p: data[p] for p in ("a", "b")},
+        "labels": data["labels"],
+        "scores": score(rows),
+        "rows": rows,
+    }
