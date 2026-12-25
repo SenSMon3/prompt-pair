@@ -1,0 +1,12 @@
+{"id":"cover","text":"给周报画一张封面。","accept":[["draw"]]}
+{"id":"wording","text":"帮我写一段封面提示词，先别出图。","accept":[[]]}
+{"id":"edit","text":"调整这张图的色温。","accept":[["retouch"]]}
+{"id":"explain","text":"色温是什么意思？","accept":[[]]}
+{"id":"captions","text":"从视频提取字幕，再翻译成英文。","accept":[["transcribe","translate"],["bilingual"]]}
+{"id":"bilingual","text":"要一份双语字幕，保留原时间轴。","accept":[["bilingual"]]}
+{"id":"extend","text":"把这张图扩成横版。","accept":[["retouch"]]}
+{"id":"label","text":"把图片里的标题翻译成法语。","accept":[["translate"]]}
+{"id":"format","text":"字幕的时间戳格式怎么写？","accept":[[]]}
+{"id":"plan","text":"先别画，帮我看看这个封面构图。","accept":[[]]}
+{"id":"defer","text":"还是照昨天那个来。","accept":[[]]}
+{"id":"sequence","text":"先翻译标题，再画一张海报。","accept":[["translate","draw"]]}
