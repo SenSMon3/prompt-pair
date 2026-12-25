@@ -1,0 +1,4 @@
+interface:
+  display_name: "Skill Cases"
+  short_description: "Compare two routing logs and pinpoint missed or extra skills"
+  default_prompt: "Use $check-skill-routing to compare two sets of skill choices against my labeled cases."
